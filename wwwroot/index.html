@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Juego y Bromas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: linear-gradient(135deg, #141e30, #243b55);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .contenedor {
+            width: 100%;
+            max-width: 920px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(12px);
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 36px;
+        }
+
+        .descripcion {
+            color: #d7e3f5;
+            font-size: 17px;
+            line-height: 1.5;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            margin-top: 24px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 18px;
+            padding: 20px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+            font-size: 22px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            margin: 8px 0;
+            font-size: 16px;
+        }
+
+        button, a.boton {
+            display: inline-block;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: #00d4ff;
+            color: #06202b;
+            font-weight: bold;
+            cursor: pointer;
+            text-decoration: none;
+            margin-top: 8px;
+        }
+
+        button:hover, a.boton:hover {
+            background: #7ce9ff;
+        }
+
+        .resultado {
+            background: rgba(0, 0, 0, 0.25);
+            padding: 14px;
+            border-radius: 14px;
+            min-height: 52px;
+            margin-top: 14px;
+            color: #f0f7ff;
+            white-space: pre-wrap;
+        }
+
+        .id-partida {
+            font-size: 12px;
+            color: #c9d8ea;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <main class="contenedor">
+        <h1>🎮 API Juego y Bromas</h1>
+        <p class="descripcion">
+            Esta es una web básica conectada a una API REST. Podés iniciar una partida, intentar adivinar el número secreto, pedir bromas y probar todo también desde Swagger.
+        </p>
+
+        <a class="boton" href="/swagger">Abrir Swagger</a>
+
+        <section class="grid">
+            <div class="card">
+                <h2>Adivina el número</h2>
+                <p>El sistema crea un número secreto entre 1 y 100. Tenés 7 intentos.</p>
+                <button onclick="nuevaPartida()">Nueva partida</button>
+                <input id="numero" type="number" placeholder="Escribe tu número">
+                <button onclick="enviarIntento()">Enviar intento</button>
+                <p class="id-partida" id="idPartida"></p>
+                <div class="resultado" id="resultadoJuego">Aún no has iniciado una partida.</div>
+            </div>
+
+            <div class="card">
+                <h2>Broma aleatoria</h2>
+                <p>Pide una broma desde la API.</p>
+                <button onclick="pedirBroma()">Dame una broma</button>
+                <div class="resultado" id="resultadoBroma">Aquí aparecerá la broma.</div>
+            </div>
+
+            <div class="card">
+                <h2>Reto aleatorio</h2>
+                <p>Pide un reto rápido desde la API.</p>
+                <button onclick="pedirReto()">Dame un reto</button>
+                <div class="resultado" id="resultadoReto">Aquí aparecerá el reto.</div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let partidaId = null;
+
+        async function nuevaPartida() {
+            const respuesta = await fetch('/api/juego/nuevo', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ minimo: 1, maximo: 100, intentosMaximos: 7 })
+            });
+
+            const data = await respuesta.json();
+            partidaId = data.id;
+            document.getElementById('idPartida').textContent = `ID partida: ${partidaId}`;
+            document.getElementById('resultadoJuego').textContent = data.mensaje;
+        }
+
+        async function enviarIntento() {
+            if (!partidaId) {
+                document.getElementById('resultadoJuego').textContent = 'Primero crea una nueva partida.';
+                return;
+            }
+
+            const numero = Number(document.getElementById('numero').value);
+
+            if (!numero) {
+                document.getElementById('resultadoJuego').textContent = 'Escribe un número válido.';
+                return;
+            }
+
+            const respuesta = await fetch(`/api/juego/${partidaId}/intento`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ numero })
+            });
+
+            const data = await respuesta.json();
+            document.getElementById('resultadoJuego').textContent =
+                `${data.mensaje}\n${data.pista}\nIntentos usados: ${data.intentosUsados}\nIntentos restantes: ${data.intentosRestantes}`;
+        }
+
+        async function pedirBroma() {
+            const respuesta = await fetch('/api/bromas/aleatoria');
+            const data = await respuesta.json();
+            document.getElementById('resultadoBroma').textContent = data.broma;
+        }
+
+        async function pedirReto() {
+            const respuesta = await fetch('/api/retos/aleatorio');
+            const data = await respuesta.json();
+            document.getElementById('resultadoReto').textContent = data.reto;
+        }
+    </script>
+</body>
+</html>
